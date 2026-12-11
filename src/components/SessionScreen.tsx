@@ -1,5 +1,5 @@
-import { ROUTINE, sideLabel } from '../data/routine'
 import type { useSession } from '../hooks/useSession'
+import { sideLabel } from '../lib/format'
 import { TimerRing } from './TimerRing'
 
 type Session = ReturnType<typeof useSession>
@@ -11,86 +11,80 @@ interface SessionScreenProps {
 }
 
 export function SessionScreen({ session, muted, onToggleMute }: SessionScreenProps) {
-  const { stretch, side, remainingMs, durationMs, running, pulse, nextHint } = session
-  const sideText = sideLabel(side)
+  const item = session.item
+  if (!item || item.kind !== 'work') return null
+  const sideText = sideLabel(item.side)
+  const reps = Boolean(item.repsLabel)
 
   return (
-    <div className="screen session">
+    <div className="content session">
       <header className="session-top">
-        <p className="brand-kicker">
-          Stretch {stretch.number} of {ROUTINE.length}
+        <p className="kicker kicker-routine">
+          Move {item.moveNumber} of {item.moveCount}
+          {item.roundLabel ? ` · ${item.roundLabel}` : ''}
         </p>
-        <ol className="dots" aria-label={`Progress, stretch ${stretch.number} of ${ROUTINE.length}`}>
-          {ROUTINE.map((item) => (
+        <ol className="dots" aria-label={`Move ${item.moveNumber} of ${item.moveCount}`}>
+          {Array.from({ length: item.moveCount }, (_, index) => (
             <li
-              key={item.id}
+              key={index}
               className={
-                item.number < stretch.number
-                  ? 'is-done'
-                  : item.number === stretch.number
-                    ? 'is-now'
-                    : ''
+                index + 1 < item.moveNumber ? 'is-done' : index + 1 === item.moveNumber ? 'is-now' : ''
               }
             />
           ))}
         </ol>
-        <button className="text-btn" type="button" onClick={onToggleMute}>
+        <button className="text-btn mute-btn" type="button" onClick={onToggleMute}>
           {muted ? 'Chime off' : 'Chime on'}
         </button>
       </header>
 
-      <article className={`active-card ${pulse ? 'is-pulse' : ''}`}>
-        <div className="active-head">
-          <div>
-            <p className="purpose">{stretch.purpose}</p>
-            <h2>{stretch.name}</h2>
-            {sideText && <p className="side-pill">{sideText}</p>}
-          </div>
-          <a
-            className="demo-fab"
-            href={stretch.demoUrl}
-            target="_blank"
-            rel="noreferrer"
-            aria-label={`Watch demo for ${stretch.name}`}
-            title="Watch demo"
-          >
-            ?
-          </a>
+      <article className={`active-card ${session.pulse ? 'is-pulse' : ''}`}>
+        <p className="purpose">{item.purpose}</p>
+        <h2>{item.name}</h2>
+        <div className="pill-row">
+          {sideText && <p className="side-pill">{sideText}</p>}
+          {item.roundLabel && <p className="round-pill">{item.roundLabel}</p>}
         </div>
-
-        <TimerRing remainingMs={remainingMs} durationMs={durationMs} pulse={pulse} />
-
-        <p className="cue">{stretch.cue}</p>
-        {stretch.extraNote && <p className="extra">{stretch.extraNote}</p>}
-        <div className="demo-row">
-          <a className="demo-link" href={stretch.demoUrl} target="_blank" rel="noreferrer">
-            Watch demo
-          </a>
-          {stretch.extraDemo && (
-            <a
-              className="demo-link is-soft"
-              href={stretch.extraDemo.url}
-              target="_blank"
-              rel="noreferrer"
-            >
-              {stretch.extraDemo.label}
+        {item.repsLabel && <p className="reps-banner">{item.repsLabel}</p>}
+        <TimerRing
+          remainingMs={session.remainingMs}
+          durationMs={session.durationMs}
+          pulse={session.pulse}
+          label="Time left"
+        />
+        {reps && <p className="hint">Tap Next when you finish the reps.</p>}
+        <p className="cue">{item.cue}</p>
+        {item.extraNote && <p className="note">{item.extraNote}</p>}
+        <div className="link-stack is-compact">
+          {item.links.map((link) => (
+            <a key={link.url} className="reel-link" href={link.url} target="_blank" rel="noreferrer">
+              {link.label === 'Original reel' ? 'Original reel ↗' : `${link.label} ↗`}
             </a>
-          )}
+          ))}
         </div>
-        <p className="next-hint">{nextHint}</p>
       </article>
 
       <div className="session-actions">
-        <button
-          className="primary"
-          type="button"
-          onClick={running ? session.pause : session.resume}
-        >
-          {running ? 'Pause' : 'Resume'}
-        </button>
-        <button className="ghost" type="button" onClick={session.skip}>
-          Skip
-        </button>
+        <p className="hint next-hint">{session.nextHint}</p>
+        {reps ? (
+          <>
+            <button className="primary" type="button" onClick={session.skip}>
+              Next
+            </button>
+            <button className="ghost" type="button" onClick={session.running ? session.pause : session.resume}>
+              {session.running ? 'Pause' : 'Resume'}
+            </button>
+          </>
+        ) : (
+          <>
+            <button className="primary" type="button" onClick={session.running ? session.pause : session.resume}>
+              {session.running ? 'Pause' : 'Resume'}
+            </button>
+            <button className="ghost" type="button" onClick={session.skip}>
+              Skip
+            </button>
+          </>
+        )}
         <button className="text-btn end-early" type="button" onClick={session.endEarly}>
           End early
         </button>

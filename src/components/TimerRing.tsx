@@ -1,4 +1,4 @@
-import { formatClock } from '../data/routine'
+import { formatClock } from '../lib/format'
 
 interface TimerRingProps {
   remainingMs: number
@@ -24,8 +24,8 @@ export function TimerRing({
       <svg viewBox="0 0 240 240" aria-hidden="true">
         <defs>
           <linearGradient id="stretch-ring" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#6b8f78" />
-            <stop offset="100%" stopColor="#c4a36a" />
+            <stop offset="0%" stopColor="#c4552d" />
+            <stop offset="100%" stopColor="#e0a06a" />
           </linearGradient>
         </defs>
         <circle className="ring-track" cx="120" cy="120" r={radius} />
