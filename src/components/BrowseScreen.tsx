@@ -1,10 +1,6 @@
 import { creatorCredit, stretchById } from '../data/catalog'
 import type { CatalogStretch, CategoryId, Routine } from '../data/types'
-import {
-  filterRoutines,
-  filterStretches,
-  type Segment,
-} from '../lib/filter'
+import { filterRoutines, filterStretches, type Segment } from '../lib/filter'
 import {
   CATEGORIES,
   categoryLabel,
@@ -14,26 +10,19 @@ import {
   primaryCategory,
   timingLabel,
 } from '../lib/format'
-import { formatStamp } from '../lib/dates'
+import { routineVideo, stretchVideo } from '../lib/video'
 import { Highlight } from './Highlight'
-import { PickButton } from './PickButton'
+import { WatchLink } from './WatchLink'
 
 interface BrowseScreenProps {
   query: string
   segment: Segment
   category: CategoryId | 'all'
-  picked: string[]
-  streak: number
-  lastCompleted: string | null
-  doneToday: boolean
-  muted: boolean
   onQuery: (value: string) => void
   onSegment: (segment: Segment) => void
   onCategory: (category: CategoryId | 'all') => void
-  onTogglePick: (id: string) => void
   onOpenRoutine: (id: string) => void
   onOpenStretch: (id: string) => void
-  onToggleMute: () => void
   onClearFilters: () => void
 }
 
@@ -43,11 +32,7 @@ const SEGMENTS: { id: Segment; label: string }[] = [
   { id: 'stretches', label: 'Stretches' },
 ]
 
-function chipCount(
-  id: CategoryId | 'all',
-  segment: Segment,
-  query: string,
-): number {
+function chipCount(id: CategoryId | 'all', segment: Segment, query: string): number {
   const routines = filterRoutines(query, id).length
   const stretches = filterStretches(query, id).length
   if (segment === 'routines') return routines
@@ -71,18 +56,15 @@ function Tags({ ids, query }: { ids: CategoryId[]; query: string }) {
 function RoutineCard({
   routine,
   query,
-  picked,
   onOpen,
   onOpenStretch,
-  onTogglePick,
 }: {
   routine: Routine
   query: string
-  picked: string[]
   onOpen: () => void
   onOpenStretch: (id: string) => void
-  onTogglePick: (id: string) => void
 }) {
+  const video = routineVideo(routine)
   return (
     <article className="card">
       <button className="card-main" type="button" onClick={onOpen}>
@@ -101,25 +83,26 @@ function RoutineCard({
           <Highlight text={routine.note} query={query} />
         </p>
       </button>
+      {video && <WatchLink video={video} name={routine.name} prominent />}
       <ol className="move-list">
         {routine.moveIds.map((id, index) => {
           const stretch = stretchById(id)
           return (
             <li key={id} className="move-row">
-              <button className="move-link" type="button" onClick={() => onOpenStretch(id)}>
-                <span className="step-num">{index + 1}</span>
-                <span>
+              <span className="step-num">{index + 1}</span>
+              <div className="move-body">
+                <button className="move-link" type="button" onClick={() => onOpenStretch(id)}>
                   <strong>
                     <Highlight text={stretch.name} query={query} />
                   </strong>
                   <small>{timingLabel(stretch.timing)}</small>
-                </span>
-              </button>
-              <PickButton
-                name={stretch.name}
-                picked={picked.includes(id)}
-                onToggle={() => onTogglePick(id)}
-              />
+                </button>
+                <WatchLink
+                  video={stretchVideo(id, routine.id)}
+                  name={stretch.name}
+                  prominent={!video}
+                />
+              </div>
             </li>
           )
         })}
@@ -131,15 +114,11 @@ function RoutineCard({
 function StretchCard({
   stretch,
   query,
-  picked,
   onOpen,
-  onTogglePick,
 }: {
   stretch: CatalogStretch
   query: string
-  picked: boolean
   onOpen: () => void
-  onTogglePick: () => void
 }) {
   const area = primaryCategory(stretch.areas)
   return (
@@ -162,9 +141,7 @@ function StretchCard({
           <Highlight text={stretch.cue} query={query} />
         </p>
       </button>
-      <div className="card-actions">
-        <PickButton name={stretch.name} picked={picked} onToggle={onTogglePick} />
-      </div>
+      <WatchLink video={stretchVideo(stretch.id)} name={stretch.name} prominent />
     </article>
   )
 }
@@ -173,18 +150,11 @@ export function BrowseScreen({
   query,
   segment,
   category,
-  picked,
-  streak,
-  lastCompleted,
-  doneToday,
-  muted,
   onQuery,
   onSegment,
   onCategory,
-  onTogglePick,
   onOpenRoutine,
   onOpenStretch,
-  onToggleMute,
   onClearFilters,
 }: BrowseScreenProps) {
   const routines = filterRoutines(query, category)
@@ -286,10 +256,8 @@ export function BrowseScreen({
                   key={routine.id}
                   routine={routine}
                   query={query}
-                  picked={picked}
                   onOpen={() => onOpenRoutine(routine.id)}
                   onOpenStretch={onOpenStretch}
-                  onTogglePick={onTogglePick}
                 />
               ))}
             </div>
@@ -305,9 +273,7 @@ export function BrowseScreen({
                   key={stretch.id}
                   stretch={stretch}
                   query={query}
-                  picked={picked.includes(stretch.id)}
                   onOpen={() => onOpenStretch(stretch.id)}
-                  onTogglePick={() => onTogglePick(stretch.id)}
                 />
               ))}
             </div>
@@ -315,16 +281,6 @@ export function BrowseScreen({
         )}
 
         <footer className="footer">
-          <p>
-            {doneToday ? 'Done today' : 'Not done today'}
-            {' · '}
-            Streak {streak} {streak === 1 ? 'day' : 'days'}
-            {' · '}
-            Last {formatStamp(lastCompleted)}
-          </p>
-          <button className="text-btn" type="button" onClick={onToggleMute}>
-            {muted ? 'Chime off' : 'Chime on'}
-          </button>
           <p className="disclaimer">
             For everyday stiffness and mobility — not medical treatment. Move in a comfortable
             range. Stop if you feel sharp or radiating pain.

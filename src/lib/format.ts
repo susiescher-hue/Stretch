@@ -1,4 +1,4 @@
-import type { CategoryId, Side, Timing } from '../data/types'
+import type { CategoryId, Timing } from '../data/types'
 
 export const CATEGORIES: { id: CategoryId; label: string }[] = [
   { id: 'hips', label: 'Hips' },
@@ -33,13 +33,6 @@ export function primaryCategory(ids: CategoryId[]): CategoryId | null {
   return focusCategories(ids)[0] ?? null
 }
 
-export function formatClock(ms: number): string {
-  const total = Math.max(0, Math.ceil(ms / 1000))
-  const minutes = Math.floor(total / 60)
-  const seconds = total % 60
-  return `${minutes}:${String(seconds).padStart(2, '0')}`
-}
-
 export function formatSeconds(seconds: number): string {
   if (seconds % 60 === 0) {
     const minutes = seconds / 60
@@ -53,8 +46,8 @@ export function formatSeconds(seconds: number): string {
   return `${seconds}s`
 }
 
+/** Short hold or rep line, e.g. "1 min", "10 reps", "30s each side". */
 export function timingLabel(timing: Timing): string {
-  if (timing.label) return timing.label
   const rounds = timing.rounds ?? 1
   const rest = timing.restSeconds ?? 0
   if (timing.repsLabel && rounds > 1 && timing.bilateral) {
@@ -72,31 +65,6 @@ export function timingLabel(timing: Timing): string {
   }
   if (timing.bilateral) return `${formatSeconds(timing.seconds)} each side`
   return formatSeconds(timing.seconds)
-}
-
-export function timingFact(timing: Timing): string {
-  const rounds = timing.rounds ?? 1
-  const rest = timing.restSeconds ?? 0
-  if (timing.repsLabel && rounds > 1) {
-    return timing.bilateral ? `${timing.repsLabel} × ${rounds} / side` : `${timing.repsLabel} × ${rounds}`
-  }
-  if (timing.repsLabel) return timing.repsLabel
-  if (rest > 0) return `${timing.seconds}s on · ${rest}s rest`
-  if (rounds > 1) return `${formatSeconds(timing.seconds)} × ${rounds}`
-  if (timing.bilateral) return `${formatSeconds(timing.seconds)} / side`
-  return formatSeconds(timing.seconds)
-}
-
-export function workSeconds(timing: Timing): number {
-  const rounds = timing.rounds ?? 1
-  const sides = timing.bilateral ? 2 : 1
-  return timing.seconds * rounds * sides
-}
-
-export function sideLabel(side: Side | null): string | null {
-  if (side === 'left') return 'Left side'
-  if (side === 'right') return 'Right side'
-  return null
 }
 
 export function creditLine(name: string, handle: string): string {

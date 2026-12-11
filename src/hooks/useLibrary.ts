@@ -1,32 +1,8 @@
 import { useCallback, useState } from 'react'
-import { loadChecks, loadPicks, saveChecks, savePicks } from '../lib/libraryStore'
+import { loadChecks, saveChecks } from '../lib/libraryStore'
 
 export function useLibrary() {
-  const [picks, setPicks] = useState(loadPicks)
   const [checks, setChecks] = useState(loadChecks)
-
-  const togglePick = useCallback((id: string) => {
-    setPicks((current) => {
-      const next = current.includes(id)
-        ? current.filter((item) => item !== id)
-        : [...current, id]
-      savePicks(next)
-      return next
-    })
-  }, [])
-
-  const clearPicks = useCallback(() => {
-    setPicks([])
-    savePicks([])
-  }, [])
-
-  const removePick = useCallback((id: string) => {
-    setPicks((current) => {
-      const next = current.filter((item) => item !== id)
-      savePicks(next)
-      return next
-    })
-  }, [])
 
   const isChecked = useCallback((key: string) => checks[key] === true, [checks])
 
@@ -51,5 +27,5 @@ export function useLibrary() {
     })
   }, [])
 
-  return { picks, togglePick, clearPicks, removePick, isChecked, toggleCheck, resetChecks }
+  return { isChecked, toggleCheck, resetChecks }
 }
