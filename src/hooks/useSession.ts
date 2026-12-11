@@ -1,29 +1,36 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ROUTINE, SWITCH_HOLD_MS } from '../data/routine'
+import type { TimelineItem } from '../data/types'
 import { hapticPulse, playChime, releaseAudio, unlockAudio } from '../lib/chime'
-import { advance, chimeCuesOnFinish, initialStep, type Step } from '../lib/progress'
-
-export type Screen = 'home' | 'active' | 'switch' | 'complete'
+import { chimeCuesOnFinish, nextHint } from '../lib/progress'
 
 const ADVANCE_FLASH_MS = 650
 const SESSION_CHIME_GAP_MS = 420
 
+export type SessionPhase = 'idle' | 'run' | 'complete'
+
 export function useSession(options: { muted: boolean; onComplete: () => void }) {
-  const [screen, setScreen] = useState<Screen>('home')
-  const [step, setStep] = useState<Step>(initialStep)
+  const [phase, setPhase] = useState<SessionPhase>('idle')
+  const [timeline, setTimeline] = useState<TimelineItem[]>([])
+  const [index, setIndex] = useState(0)
+  const [title, setTitle] = useState('')
   const [running, setRunning] = useState(false)
   const [remainingMs, setRemainingMs] = useState(0)
   const [endAt, setEndAt] = useState<number | null>(null)
   const [pulse, setPulse] = useState(false)
 
   const finishingRef = useRef(false)
-  const stepRef = useRef(step)
+  const advanceTimer = useRef<number | null>(null)
+  const indexRef = useRef(0)
+  const timelineRef = useRef<TimelineItem[]>([])
   const onCompleteRef = useRef(options.onComplete)
   const mutedRef = useRef(options.muted)
 
-  useEffect(() => {
-    stepRef.current = step
-  }, [step])
+  const clearAdvance = useCallback(() => {
+    if (advanceTimer.current !== null) {
+      window.clearTimeout(advanceTimer.current)
+      advanceTimer.current = null
+    }
+  }, [])
 
   useEffect(() => {
     onCompleteRef.current = options.onComplete
@@ -50,72 +57,57 @@ export function useSession(options: { muted: boolean; onComplete: () => void }) 
     }
   }, [])
 
-  const beginStretch = useCallback((next: Extract<Step, { kind: 'stretch' }>) => {
-    const stretch = ROUTINE[next.index]
-    const ms = stretch.seconds * 1000
+  const beginAt = useCallback((nextIndex: number, items: TimelineItem[]) => {
+    const item = items[nextIndex]
+    if (!item) return
+    clearAdvance()
+    const ms = item.seconds * 1000
     finishingRef.current = false
-    setStep(next)
-    setScreen('active')
+    indexRef.current = nextIndex
+    timelineRef.current = items
+    setTimeline(items)
+    setIndex(nextIndex)
     setRemainingMs(ms)
     setEndAt(Date.now() + ms)
     setRunning(true)
-  }, [])
-
-  const beginSwitch = useCallback((next: Extract<Step, { kind: 'switch' }>) => {
-    finishingRef.current = false
-    setStep(next)
-    setScreen('switch')
-    setRemainingMs(SWITCH_HOLD_MS)
-    setEndAt(Date.now() + SWITCH_HOLD_MS)
-    setRunning(true)
-  }, [])
+    setPhase('run')
+  }, [clearAdvance])
 
   const goHome = useCallback(() => {
+    clearAdvance()
     finishingRef.current = false
-    setScreen('home')
-    setStep(initialStep())
+    setPhase('idle')
     setRunning(false)
     setEndAt(null)
     setRemainingMs(0)
     setPulse(false)
     releaseAudio()
-  }, [])
-
-  const moveOn = useCallback(
-    (from: Step) => {
-      const next = advance(from)
-      if (next.kind === 'done') {
-        setStep(next)
-        setRunning(false)
-        setEndAt(null)
-        setScreen('complete')
-        onCompleteRef.current()
-        return
-      }
-      if (next.kind === 'switch') {
-        beginSwitch(next)
-        return
-      }
-      beginStretch(next)
-    },
-    [beginStretch, beginSwitch],
-  )
+  }, [clearAdvance])
 
   const finishCurrent = useCallback(() => {
     if (finishingRef.current) return
     finishingRef.current = true
     setRunning(false)
-    const current = stepRef.current
-    const cues = chimeCuesOnFinish(current)
+    const items = timelineRef.current
+    const currentIndex = indexRef.current
+    const cues = chimeCuesOnFinish(currentIndex, items)
     if (cues.length > 0) ding(cues.length)
-    window.setTimeout(() => {
-      moveOn(current)
+    clearAdvance()
+    advanceTimer.current = window.setTimeout(() => {
+      advanceTimer.current = null
+      const nextIndex = currentIndex + 1
+      if (nextIndex >= items.length) {
+        setPhase('complete')
+        setEndAt(null)
+        onCompleteRef.current()
+        return
+      }
+      beginAt(nextIndex, items)
     }, ADVANCE_FLASH_MS)
-  }, [ding, moveOn])
+  }, [beginAt, clearAdvance, ding])
 
   useEffect(() => {
-    if (!running || endAt === null) return
-    if (screen !== 'active' && screen !== 'switch') return
+    if (!running || endAt === null || phase !== 'run') return
 
     let frame = 0
     const tick = () => {
@@ -130,61 +122,62 @@ export function useSession(options: { muted: boolean; onComplete: () => void }) 
     }
     frame = window.requestAnimationFrame(tick)
     return () => window.cancelAnimationFrame(frame)
-  }, [endAt, finishCurrent, running, screen])
+  }, [endAt, finishCurrent, phase, running])
 
-  const start = useCallback(async () => {
-    await unlockAudio()
-    beginStretch(initialStep() as Extract<Step, { kind: 'stretch' }>)
-  }, [beginStretch])
+  const start = useCallback(
+    async (items: TimelineItem[], name: string) => {
+      if (items.length === 0) return
+      try {
+        await unlockAudio()
+      } catch {
+        // The countdown still runs if the phone blocks audio.
+      }
+      setTitle(name)
+      beginAt(0, items)
+    },
+    [beginAt],
+  )
 
   const pause = useCallback(() => {
     void unlockAudio()
-    if (!running || endAt === null || screen !== 'active') return
+    const item = timelineRef.current[indexRef.current]
+    if (!running || endAt === null || phase !== 'run' || item?.kind !== 'work') return
     setRemainingMs(Math.max(0, endAt - Date.now()))
     setEndAt(null)
     setRunning(false)
-  }, [endAt, running, screen])
+  }, [endAt, phase, running])
 
   const resume = useCallback(async () => {
     await unlockAudio()
-    if (running || screen !== 'active') return
+    const item = timelineRef.current[indexRef.current]
+    if (running || phase !== 'run' || item?.kind !== 'work') return
     setEndAt(Date.now() + remainingMs)
     setRunning(true)
-  }, [remainingMs, running, screen])
+  }, [phase, remainingMs, running])
 
   const skip = useCallback(async () => {
     await unlockAudio()
-    if (screen !== 'active' && screen !== 'switch') return
+    if (phase !== 'run') return
     finishCurrent()
-  }, [finishCurrent, screen])
+  }, [finishCurrent, phase])
 
   const endEarly = useCallback(() => {
     goHome()
   }, [goHome])
 
-  const stretch = step.kind === 'done' ? ROUTINE[ROUTINE.length - 1] : ROUTINE[step.index]
-  const side = step.kind === 'stretch' ? step.side : step.kind === 'switch' ? 'left' : null
-  const durationMs = screen === 'switch' ? SWITCH_HOLD_MS : stretch.seconds * 1000
-  const nextHint = (() => {
-    if (step.kind === 'stretch' && stretch.bilateral && step.side === 'left') {
-      return 'Then switch sides'
-    }
-    if (step.kind === 'switch') return `Then ${stretch.name}, right side`
-    if (step.kind === 'done' || step.index >= ROUTINE.length - 1) return 'Then you’re done'
-    return `Next: ${ROUTINE[step.index + 1].name}`
-  })()
+  const item = phase === 'run' ? (timeline[index] ?? null) : null
 
   return {
-    screen,
-    step,
-    stretch,
-    side,
+    phase,
+    item,
+    title,
+    timeline,
     running,
     remainingMs,
-    durationMs,
+    durationMs: item ? item.seconds * 1000 : 0,
     pulse,
-    switchLeftMs: remainingMs,
-    nextHint,
+    nextHint: item ? nextHint(timeline, index) : '',
+    moveCount: timeline[0]?.moveCount ?? 0,
     start,
     pause,
     resume,

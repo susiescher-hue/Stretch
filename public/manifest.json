@@ -4,9 +4,9 @@
   "start_url": "/Stretch/",
   "scope": "/Stretch/",
   "display": "standalone",
-  "background_color": "#eef3ec",
-  "theme_color": "#eef3ec",
-  "description": "Daily 10-minute guided stretch session",
+  "background_color": "#fbf6ef",
+  "theme_color": "#fbf6ef",
+  "description": "Browse stretches and routines, then follow a guided timer",
   "icons": [
     {
       "src": "favicon.svg",

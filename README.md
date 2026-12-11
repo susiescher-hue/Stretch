@@ -1,29 +1,27 @@
 # Stretch
 
-A phone-friendly daily stretch session for **Susie Scher**.
+A phone-friendly stretch recipe book for **Susie Scher**.
 
 **On your phone (no install):** [https://susiescher-hue.github.io/Stretch/](https://susiescher-hue.github.io/Stretch/)
 
-Same routine every day. About ten minutes. The timer lives in the app — no extra clock. Pause, resume, skip, or end early. When you finish, the day is stamped on this phone.
+Browse routines and individual stretches, filter by body area, and pick moves into your own session. Every routine opens like a recipe card, with the original reel or YouTube demo and a guided timer. The timer dings when a side is done, when a segment ends, and when the session ends. Rep moves show the rep count and a countdown you can skip with Next.
 
-No login. Progress stays in `localStorage` on this device.
+No login. Picked stretches, recipe checkmarks, mute, and streak stay in `localStorage` on this phone.
 
 If the link 404s the first time, enable Pages once: repo **Settings → Pages → Source: GitHub Actions**.
 
-## The routine
+## In the book
 
-1. **Cat-Cow** — 60s — wake the spine
-2. **Open-Book Thoracic Rotation** — 40s each side
-3. **Chin Tucks + gentle neck side bend** — 45s
-4. **World’s Greatest Stretch** — 45s each side
-5. **Half-Kneeling Hip Flexor** — 60s each side (optional deeper couch stretch)
-6. **Figure-4 Glute / Hip** — 45s each side
-7. **Supine Hamstring with strap/towel/belt** — 45s each side
-8. **Child’s Pose breathing** — 45s — finish
+1. **Daily 10-Minute Stretch** — the original flow, with the same holds, side switches, and YouTube demos
+2. **Evening Recovery Stretch** — John Lindsey, 7 min
+3. **5-Min Leg Day Hip Mobility** — Kas Hammer
+4. **4-Step Safe Hamstring Stretch** — DJ Kim
+5. **6-Minute Daily Mobility** — James Stirling
+6. **Hip & Leg Day Mobility Warmup** — @juliiaannne14
+7. **Safe Hamstring Stretch (Don't Lock Your Knees)** — DJ Kim, 6 min
+8. **Hamstring Release & Activation Sequence** — DJ Kim, 8 min, including core
 
-Each move has a short form cue and a **Watch demo** button that opens YouTube in a new tab. Bilateral moves pause with a **Switch sides** prompt.
-
-World’s Greatest Stretch uses the UCLA Recreation demo (`tCwUnHRi7jY`) — one trainer, about 49 seconds, little talking. Child’s Pose uses Susie’s pick (`Ndhfm1Jxu2U`).
+Moves that show up in more than one reel (hip hurdles, seated leg raises, 90/90 hip extensions) are listed once.
 
 ## Safety
 
@@ -42,8 +40,8 @@ Then open `http://localhost:5173/Stretch/` (the app is built for GitHub Pages at
 | --- | --- |
 | `npm install` | Install dependencies |
 | `npm run dev` | Start the Vite + React + TypeScript app |
-| `npm test` | Run routine and streak checks |
+| `npm test` | Run routine, timer, and catalog checks |
 | `npm run build` | Typecheck and production build |
 | `npm run preview` | Serve the production build |
 
-Add the page to your home screen if you like. It is set up as a simple standalone web app named **Stretch**.
+Add the page to your home screen if you like. It is a standalone web app named **Stretch**, with the **S** icon.

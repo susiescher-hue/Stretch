@@ -1,61 +1,44 @@
 import { describe, expect, it } from 'vitest'
-import { ROUTINE, totalRoutineSeconds } from '../data/routine'
-import { advance, allSessionChimeLabels, chimeCuesOnFinish, initialStep } from './progress'
+import { routineById, stretchById } from '../data/catalog'
+import { buildTimeline } from '../data/timeline'
+import { workSeconds } from './format'
+import { allSessionChimeLabels, chimeCuesOnFinish } from './progress'
 
-describe('routine', () => {
-  it('has eight stretches with demo links', () => {
-    expect(ROUTINE).toHaveLength(8)
-    for (const stretch of ROUTINE) {
-      expect(stretch.demoUrl).toMatch(/^https:\/\/www\.youtube\.com\/watch\?v=/)
+const daily = () => buildTimeline(routineById('daily-10').moveIds, 'daily-10')
+
+describe('daily routine', () => {
+  it('keeps the original eight stretches and demo links', () => {
+    const routine = routineById('daily-10')
+    expect(routine.moveIds).toEqual([
+      'cat-cow',
+      'open-book',
+      'chin-tucks',
+      'worlds-greatest',
+      'hip-flexor',
+      'figure-4',
+      'hamstring',
+      'childs-pose',
+    ])
+    for (const id of routine.moveIds) {
+      expect(stretchById(id).demoUrl).toMatch(/^https:\/\/www\.youtube\.com\/watch\?v=/)
     }
+    expect(stretchById('worlds-greatest').demoUrl).toBe('https://www.youtube.com/watch?v=tCwUnHRi7jY')
+    expect(stretchById('childs-pose').demoUrl).toBe('https://www.youtube.com/watch?v=Ndhfm1Jxu2U')
+    expect(stretchById('hip-flexor').extraDemo?.url).toBe('https://www.youtube.com/watch?v=m2u7jOCMyBg')
   })
 
-  it('uses a short single-person World’s Greatest Stretch demo', () => {
-    const stretch = ROUTINE.find((item) => item.id === 'worlds-greatest')
-    expect(stretch?.demoUrl).toBe('https://www.youtube.com/watch?v=tCwUnHRi7jY')
-  })
-
-  it('uses Susie’s Child’s Pose demo', () => {
-    const stretch = ROUTINE.find((item) => item.id === 'childs-pose')
-    expect(stretch?.demoUrl).toBe('https://www.youtube.com/watch?v=Ndhfm1Jxu2U')
-  })
-
-  it('is about ten minutes including switch-side time', () => {
-    expect(totalRoutineSeconds()).toBe(620)
+  it('is about ten minutes of stretching, before the side-switch pauses', () => {
+    const total = routineById('daily-10').moveIds.reduce(
+      (sum, id) => sum + workSeconds(stretchById(id).timing),
+      0,
+    )
+    expect(total).toBe(620)
   })
 })
 
-describe('advance', () => {
-  it('starts on cat-cow with no side', () => {
-    expect(initialStep()).toEqual({ kind: 'stretch', index: 0, side: null })
-  })
-
-  it('inserts a switch after the first side of a bilateral stretch', () => {
-    const openBookLeft = { kind: 'stretch' as const, index: 1, side: 'left' as const }
-    expect(advance(openBookLeft)).toEqual({ kind: 'switch', index: 1 })
-    expect(advance({ kind: 'switch', index: 1 })).toEqual({
-      kind: 'stretch',
-      index: 1,
-      side: 'right',
-    })
-  })
-
-  it('walks the full session to done', () => {
-    let step = initialStep()
-    let guard = 0
-    while (step.kind !== 'done' && guard < 40) {
-      step = advance(step)
-      guard += 1
-    }
-    expect(step).toEqual({ kind: 'done' })
-    expect(guard).toBe(18)
-  })
-})
-
-describe('chime cues', () => {
+describe('guided timer cues', () => {
   it('dings on every stretch, every side switch, and session end', () => {
-    const labels = allSessionChimeLabels()
-    expect(labels).toEqual([
+    expect(allSessionChimeLabels(daily())).toEqual([
       'segment:cat-cow:center',
       'segment:open-book:left',
       'switch:open-book',
@@ -78,17 +61,11 @@ describe('chime cues', () => {
     ])
   })
 
-  it('treats both figure-4 and hamstring sides as ding events', () => {
-    const labels = allSessionChimeLabels()
-    expect(labels).toContain('segment:figure-4:left')
-    expect(labels).toContain('switch:figure-4')
-    expect(labels).toContain('segment:figure-4:right')
-    expect(labels).toContain('segment:hamstring:left')
-    expect(labels).toContain('switch:hamstring')
-    expect(labels).toContain('segment:hamstring:right')
-  })
-
-  it('dings when a switch step finishes', () => {
-    expect(chimeCuesOnFinish({ kind: 'switch', index: 5 })).toEqual(['switch'])
+  it('walks eighteen timer beats, including both sides of figure-4 and hamstring', () => {
+    const timeline = daily()
+    expect(timeline).toHaveLength(18)
+    const figureSwitch = timeline.findIndex((item) => item.kind === 'switch' && item.id === 'figure-4')
+    expect(chimeCuesOnFinish(figureSwitch, timeline)).toEqual(['switch'])
+    expect(chimeCuesOnFinish(timeline.length - 1, timeline)).toEqual(['segment', 'session'])
   })
 })
