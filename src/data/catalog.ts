@@ -91,8 +91,8 @@ export const STRETCHES: CatalogStretch[] = [
     name: 'Side Straddle Fold',
     areas: ['hamstrings', 'hips', 'evening'],
     purpose: 'Lengthen the side body',
-    cue: 'Stay in your seated straddle. Lean sideways over one leg and reach toward the foot with both hands. Switch sides when the timer asks.',
-    timing: { seconds: 60, bilateral: true, firstSide: 'right' },
+    cue: 'Stay in your seated straddle. Lean sideways over one leg and reach toward the foot with both hands. Then do the other side.',
+    timing: { seconds: 60, bilateral: true },
   },
   {
     id: '90-90-glute',
@@ -100,7 +100,7 @@ export const STRETCHES: CatalogStretch[] = [
     areas: ['glutes', 'hips', 'evening'],
     purpose: 'Ease the glutes',
     cue: 'Sit with your front leg bent 90° and your back leg bent 90°. Fold forward over the front leg until you feel a gentle glute stretch. Sweep the legs to switch sides.',
-    timing: { seconds: 60, bilateral: true, firstSide: 'right' },
+    timing: { seconds: 60, bilateral: true },
   },
   {
     id: 'heel-sit',
@@ -276,7 +276,7 @@ export const STRETCHES: CatalogStretch[] = [
     areas: ['hamstrings', 'quick'],
     purpose: 'Hinge with soft knees',
     cue: 'Stand with knees bent, hips back, and chest forward so your belly rests on your thighs. Hug the backs of your legs. Slowly lift your hips toward the ceiling while pressing both feet down, keeping your belly glued to your thighs. Never lock the knees.',
-    timing: { seconds: 60, rounds: 3, label: '60s × 3' },
+    timing: { seconds: 60, rounds: 3 },
   },
   {
     id: 'seated-bent-knee-hamstring',
@@ -284,7 +284,7 @@ export const STRETCHES: CatalogStretch[] = [
     areas: ['hamstrings', 'quick'],
     purpose: 'Extend without locking',
     cue: 'Sit on a folded blanket to lift your hips, with another folded blanket under your heels. Bend your knees and rest your belly on your thighs. Wrap your arms behind your legs. As you exhale, slowly slide your heels forward to extend the knees without lifting your belly off your thighs.',
-    timing: { seconds: 60, rounds: 3, label: '60s × 3' },
+    timing: { seconds: 60, rounds: 3 },
   },
   {
     id: 'seated-core-activation',
@@ -296,7 +296,6 @@ export const STRETCHES: CatalogStretch[] = [
       seconds: 5,
       rounds: 3,
       restSeconds: 3,
-      label: '5s hold / 3s rest × 3 (~30s)',
     },
   },
   {
@@ -310,7 +309,6 @@ export const STRETCHES: CatalogStretch[] = [
       rounds: 3,
       bilateral: true,
       repsLabel: '10 reps',
-      label: '10 reps each side × 3 (~2 min)',
     },
   },
   {
@@ -323,7 +321,6 @@ export const STRETCHES: CatalogStretch[] = [
       seconds: 30,
       rounds: 3,
       restSeconds: 10,
-      label: '30s hold / 10s rest × 3 (~2 min)',
     },
   },
   {
@@ -337,7 +334,6 @@ export const STRETCHES: CatalogStretch[] = [
       rounds: 3,
       restSeconds: 10,
       bilateral: true,
-      label: '30s hold / 10s rest × 3 each side (~3 min)',
     },
   },
 ]
@@ -350,7 +346,7 @@ export const ROUTINES: Routine[] = [
     categories: ['hips', 'hamstrings', 'back', 'glutes'],
     creditName: 'Daily routine',
     creditHandle: '',
-    note: 'Your everyday flow for a stiff back, tight hips, and hamstrings. Easy range, with side switches built into the timer.',
+    note: 'Your everyday flow for a stiff back, tight hips, and hamstrings. Easy range. Each move has its own demo.',
     moveIds: [
       'cat-cow',
       'open-book',

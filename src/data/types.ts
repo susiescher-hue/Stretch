@@ -1,5 +1,3 @@
-export type Side = 'left' | 'right'
-
 export type CategoryId =
   | 'hips'
   | 'hamstrings'
@@ -13,19 +11,15 @@ export type CategoryId =
   | 'quick'
 
 export interface Timing {
-  /** Countdown for one round, on one side. */
+  /** Hold length for one round, on one side. */
   seconds: number
   bilateral?: boolean
-  /** Which side plays first. Defaults to left, matching the original daily flow. */
-  firstSide?: Side
-  /** Shown on the timer for rep-based sets, e.g. "10 reps". */
+  /** Shown instead of a hold when the move is counted, e.g. "10 reps". */
   repsLabel?: string
-  /** Repeat the work this many times on each side. Defaults to 1. */
+  /** Repeat the set this many times. Defaults to 1. */
   rounds?: number
-  /** Rest between rounds, in seconds. Omitted means no rest screen. */
+  /** Rest between rounds, in seconds. */
   restSeconds?: number
-  /** Recipe-card wording when the generated label is not friendly enough. */
-  label?: string
 }
 
 export interface CatalogStretch {
@@ -35,6 +29,7 @@ export interface CatalogStretch {
   purpose: string
   cue: string
   timing: Timing
+  /** YouTube demo. Reel stretches use their routine's Instagram link instead. */
   demoUrl?: string
   extraNote?: string
   extraDemo?: { label: string; url: string }
@@ -52,41 +47,3 @@ export interface Routine {
   note: string
   moveIds: string[]
 }
-
-export interface DemoLink {
-  label: string
-  url: string
-}
-
-interface TimelineBase {
-  id: string
-  name: string
-  purpose: string
-  seconds: number
-  moveNumber: number
-  moveCount: number
-  links: DemoLink[]
-}
-
-export interface WorkItem extends TimelineBase {
-  kind: 'work'
-  cue: string
-  side: Side | null
-  repsLabel?: string
-  roundLabel?: string
-  extraNote?: string
-  extraDemo?: { label: string; url: string }
-}
-
-export interface SwitchItem extends TimelineBase {
-  kind: 'switch'
-  from: Side
-  to: Side
-}
-
-export interface RestItem extends TimelineBase {
-  kind: 'rest'
-  nextLabel: string
-}
-
-export type TimelineItem = WorkItem | SwitchItem | RestItem
